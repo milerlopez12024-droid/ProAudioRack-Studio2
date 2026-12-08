@@ -12,17 +12,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract and locate project
+      - name: Extract project
         run: |
-          mkdir -p extracted
-          unzip -o *.zip -d extracted
-          PROJECT_DIR=$(find extracted -name "settings.gradle*" -exec dirname {} \; | head -n 1)
-          echo "Proyecto encontrado en: $PROJECT_DIR"
-          cp -rf "$PROJECT_DIR"/. .
-          rm -rf extracted
-          if [ ! -f "./gradlew" ]; then
-            gradle wrapper
-          fi
+          unzip -o ProAudioRack-Studio-RealRack.zip -d temp_extract
+          PROJECT_ROOT=$(find temp_extract -name "build.gradle*" -maxdepth 3 -exec dirname {} \; | sort | head -n 1)
+          echo "Carpeta raíz detectada: $PROJECT_ROOT"
+          cp -rf "$PROJECT_ROOT"/. .
+          rm -rf temp_extract
+          ls -la
           chmod +x gradlew
 
       - name: Set up JDK 17
@@ -31,14 +28,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ProAudioRack-Studio-APK
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: app/build/outputs/apk/debug/*.apk
